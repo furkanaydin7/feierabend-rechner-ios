@@ -62,11 +62,12 @@ struct TodayView: View {
     @State private var showCustomTime = false
     @State private var stampCount = 0
 
-    private let presets: [(label: String, min: Int)] = [
-        ("4 h 18", 258),
-        ("8 h 00", 480),
-        ("8 h 36", 516),
-    ]
+    private var presets: [(label: String, min: Int)] {
+        let full = WorkDay.defaultSollMinutes(for: day.dateKey)
+        return [full / 2, 480, full].map {
+            (String(format: "%d h %02d", $0 / 60, $0 % 60), $0)
+        }
+    }
 
     // MARK: Berechnungen
     private var nowMinutes: Int { TimeFormat.minutes(of: now) }
