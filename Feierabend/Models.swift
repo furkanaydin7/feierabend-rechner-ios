@@ -138,6 +138,14 @@ struct WorkDay: Identifiable, Codable, Equatable {
         keyFormatter.string(from: date)
     }
 
+    // MARK: Voreingestellte Sollzeit
+
+    /// Voller Arbeitstag: bis Ende 2026 8 h 36 (43-Stunden-Woche),
+    /// ab dem 01.01.2027 8 h 12 (41-Stunden-Woche).
+    static func defaultSollMinutes(for dateKey: String) -> Int {
+        dateKey >= "2027-01-01" ? 492 : 516
+    }
+
     // MARK: Codable inkl. Migration des alten Formats
 
     enum CodingKeys: String, CodingKey {
@@ -254,7 +262,19 @@ final class WorkDayStore: ObservableObject {
         let key = WorkDay.key(for: .now)
         if let i = days.firstIndex(where: { $0.dateKey == key }) { return i }
         let last = days.max(by: { $0.dateKey < $1.dateKey })
-        days.append(WorkDay(dateKey: key, sollMinutes: last?.sollMinutes ?? 516))
+        // Sollzeit vom letzten Tag übernehmen – war es die Voreinstellung (ganzer
+        // oder halber Tag), gilt die des neuen Tages (Wechsel der Wochenstunden).
+        let full = WorkDay.defaultSollMinutes(for: key)
+        var soll = full
+        if let last {
+            let lastFull = WorkDay.defaultSollMinutes(for: last.dateKey)
+            switch last.sollMinutes {
+            case lastFull: soll = full
+            case lastFull / 2: soll = full / 2
+            default: soll = last.sollMinutes
+            }
+        }
+        days.append(WorkDay(dateKey: key, sollMinutes: soll))
         return days.count - 1
     }
 
